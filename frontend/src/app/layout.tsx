@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import {
+  Instrument_Serif,
+  JetBrains_Mono,
+  Plus_Jakarta_Sans,
+} from "next/font/google";
 import { AuthProvider } from "@/components/AuthProvider";
+import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { ToastProvider } from "@/components/ui/ToastProvider";
 import "./globals.css";
@@ -8,6 +13,12 @@ import "./globals.css";
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   variable: "--font-sans",
+});
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-serif",
 });
 
 const jetbrainsMono = JetBrains_Mono({
@@ -29,7 +40,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}
+      className={`${plusJakarta.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-screen bg-[#F8F7F4] text-[#18181B] font-sans antialiased flex flex-col">
         <ToastProvider>
@@ -38,11 +49,7 @@ export default function RootLayout({
             <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
               {children}
             </main>
-            <footer className="border-t border-zinc-200 bg-white py-6 text-center text-xs text-zinc-500">
-              <p>
-                GrantFlow Protocol • Quadratic Funding • Optimistic Merkle Settlement
-              </p>
-            </footer>
+            <Footer />
           </AuthProvider>
         </ToastProvider>
       </body>

@@ -6,6 +6,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/ToastProvider";
 import { PROTOCOL_ADDRESSES } from "@/lib/contracts";
+import { getProjectMetadata } from "@/lib/metadata";
 import {
   donateOnChain,
   fetchOnChainProjects,
@@ -198,11 +199,14 @@ export default function DonatePage() {
               {projects.length === 0 ? (
                 <option value="">No projects registered on-chain</option>
               ) : (
-                projects.map((p) => (
-                  <option key={p.id.toString()} value={p.id.toString()}>
-                    Project #{p.id.toString()} ({p.metadataCid.slice(0, 18)}...)
-                  </option>
-                ))
+                projects.map((p) => {
+                  const profile = getProjectMetadata(p.metadataCid, p.id);
+                  return (
+                    <option key={p.id.toString()} value={p.id.toString()}>
+                      #{p.id.toString()} — {profile ? profile.title : p.metadataCid.slice(0, 18) + "..."}
+                    </option>
+                  );
+                })
               )}
             </select>
           </div>
@@ -353,6 +357,14 @@ export default function DonatePage() {
                 {amountNum.toFixed(2)} USDC
               </span>
             </div>
+            {stats && amountNum > 0 && (
+              <div className="flex justify-between text-xs">
+                <span className="text-zinc-500">Est. QF Demand Boost</span>
+                <span className="font-mono font-semibold text-emerald-700 tabular-nums">
+                  +{(2 * Math.sqrt(Number(stats.donationTotal) / 1e18) * Math.sqrt(amountNum)).toFixed(2)} USDC
+                </span>
+              </div>
+            )}
           </div>
 
           <div className="p-3.5 rounded-lg bg-[#F8F7F4] border border-zinc-200/80 text-[11px] text-zinc-600 space-y-1">

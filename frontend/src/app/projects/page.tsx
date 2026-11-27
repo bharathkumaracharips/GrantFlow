@@ -8,6 +8,7 @@ import { AddressPill } from "@/components/ui/AddressPill";
 import { SlideOverDrawer } from "@/components/ui/SlideOverDrawer";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/ToastProvider";
+import { getProjectMetadata, saveProjectMetadata } from "@/lib/metadata";
 import {
   approveProjectOnChain,
   fetchOnChainProjects,
@@ -50,6 +51,9 @@ export default function ProjectsPage() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [payoutAddress, setPayoutAddress] = useState("");
   const [metadataCid, setMetadataCid] = useState("");
+  const [projectTitle, setProjectTitle] = useState("");
+  const [projectCategory, setProjectCategory] = useState("Infrastructure");
+  const [projectDescription, setProjectDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const loadStats = useCallback(
@@ -125,13 +129,25 @@ export default function ProjectsPage() {
     e.preventDefault();
     setSubmitting(true);
     try {
+      const cid =
+        metadataCid.trim() ||
+        `bafybeig${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
       const hash = await registerProjectOnChain(
         payoutAddress.trim() as `0x${string}`,
-        metadataCid.trim()
+        cid
       );
+      if (projectTitle.trim()) {
+        saveProjectMetadata(cid, {
+          title: projectTitle.trim(),
+          category: projectCategory,
+          description: projectDescription.trim(),
+        });
+      }
       notify("success", "Project Registered", `Tx: ${hash.slice(0, 12)}...`);
       setPayoutAddress("");
       setMetadataCid("");
+      setProjectTitle("");
+      setProjectDescription("");
       setDrawerOpen(false);
       await loadProjects();
     } catch (err) {
@@ -254,6 +270,15 @@ export default function ProjectsPage() {
           {filteredProjects.map((project) => {
             const meta = STATUS_META[project.status] ?? STATUS_META[0];
             const stats = statsByProject[project.id.toString()];
+            const profile = getProjectMetadata(project.metadataCid, project.id);
+            const totalRoundRaised = Object.values(statsByProject).reduce(
+              (acc, s) => acc + s.donationTotal,
+              BigInt(0)
+            );
+            const sharePct =
+              stats && totalRoundRaised > BigInt(0)
+                ? Number((stats.donationTotal * BigInt(100)) / totalRoundRaised)
+                : 0;
             return (
               <div
                 key={project.id.toString()}
@@ -261,7 +286,12 @@ export default function ProjectsPage() {
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
+                    <div className="flex items-center gap-1.5">
+                      <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
+                      {profile && (
+                        <StatusBadge tone="neutral">{profile.category}</StatusBadge>
+                      )}
+                    </div>
                     <span className="text-xs font-mono text-zinc-400">
                       #{project.id.toString()}
                     </span>
@@ -269,12 +299,27 @@ export default function ProjectsPage() {
 
                   <div>
                     <h3 className="text-base font-bold text-zinc-900">
-                      Project #{project.id.toString()}
+                      {profile ? profile.title : `Project #${project.id.toString()}`}
                     </h3>
-                    <p className="text-xs font-mono text-zinc-500 mt-1 break-all line-clamp-2">
-                      {project.metadataCid}
+                    <p className="text-xs text-zinc-600 mt-1 line-clamp-2">
+                      {profile?.description || project.metadataCid}
                     </p>
                   </div>
+
+                  {stats && totalRoundRaised > BigInt(0) && (
+                    <div className="space-y-1">
+                      <div className="flex justify-between text-[11px] text-zinc-500">
+                        <span>Round Share</span>
+                        <span className="font-mono tabular-nums">{sharePct}%</span>
+                      </div>
+                      <div className="h-1.5 rounded-full bg-zinc-100 overflow-hidden">
+                        <div
+                          className="h-full bg-[#0F3D3E] rounded-full transition-all"
+                          style={{ width: `${Math.max(sharePct, 4)}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
 
                   <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
                     <span>Payout:</span>
@@ -352,7 +397,52 @@ export default function ProjectsPage() {
         title="Register Project On-Chain"
         subtitle="Submits a profile to ProjectRegistry.sol"
       >
-        <form onSubmit={handleRegister} className="space-y-5">
+        <form onSubmit={handleRegister} className="space-y-4">
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-zinc-700">
+              Project Title
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="e.g. Zero-Knowledge State Compression"
+              value={projectTitle}
+              onChange={(e) => setProjectTitle(e.target.value)}
+              className="w-full px-3 py-2.5 rounded-lg bg-[#F8F7F4] border border-zinc-200 text-zinc-900 text-sm focus:outline-none focus:border-[#0F3D3E]"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-zinc-700">
+              Category
+            </label>
+            <select
+              value={projectCategory}
+              onChange={(e) => setProjectCategory(e.target.value)}
+              className="w-full px-3 py-2.5 rounded-lg bg-[#F8F7F4] border border-zinc-200 text-zinc-900 text-sm focus:outline-none focus:border-[#0F3D3E]"
+            >
+              <option>Infrastructure</option>
+              <option>Privacy &amp; ZK</option>
+              <option>Developer Tools</option>
+              <option>Open Science</option>
+              <option>Climate</option>
+              <option>Governance</option>
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-zinc-700">
+              Short Description
+            </label>
+            <textarea
+              rows={2}
+              placeholder="What public good does this project build?"
+              value={projectDescription}
+              onChange={(e) => setProjectDescription(e.target.value)}
+              className="w-full px-3 py-2 rounded-lg bg-[#F8F7F4] border border-zinc-200 text-zinc-900 text-xs focus:outline-none focus:border-[#0F3D3E]"
+            />
+          </div>
+
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <label className="text-xs font-semibold text-zinc-700">
@@ -380,11 +470,10 @@ export default function ProjectsPage() {
 
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-zinc-700">
-              Metadata IPFS CID (must be unique)
+              Metadata IPFS CID (optional — auto-generated if blank)
             </label>
             <input
               type="text"
-              required
               placeholder="bafybeih..."
               value={metadataCid}
               onChange={(e) => setMetadataCid(e.target.value)}

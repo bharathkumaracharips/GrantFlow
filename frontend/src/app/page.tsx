@@ -70,7 +70,7 @@ export default function Home() {
             )}
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-zinc-900 leading-[1.12]">
+          <h1 className="font-serif text-4xl sm:text-6xl font-normal tracking-tight text-zinc-900 leading-[1.08]">
             Civic funding amplified by community breadth, not whale capital.
           </h1>
 
