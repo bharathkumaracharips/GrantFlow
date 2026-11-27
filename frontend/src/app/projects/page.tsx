@@ -1,179 +1,406 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { Plus, Search } from "lucide-react";
+import { useAuth } from "@/components/AuthProvider";
+import { AddressPill } from "@/components/ui/AddressPill";
+import { SlideOverDrawer } from "@/components/ui/SlideOverDrawer";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { useToast } from "@/components/ui/ToastProvider";
 import {
+  approveProjectOnChain,
   fetchOnChainProjects,
+  fetchOnChainRounds,
+  fetchProjectRoundStats,
+  formatWad,
   OnChainProject,
+  OnChainRound,
+  ProjectRoundStats,
   registerProjectOnChain,
 } from "@/lib/protocol";
 
-const STATUS_LABELS: Record<number, string> = {
-  0: "Pending",
-  1: "Approved",
-  2: "Rejected",
-  3: "Suspended",
+const STATUS_META: Record<
+  number,
+  { label: string; tone: "neutral" | "amber" | "emerald" | "rose" }
+> = {
+  0: { label: "None", tone: "neutral" },
+  1: { label: "Pending Review", tone: "amber" },
+  2: { label: "Approved", tone: "emerald" },
+  3: { label: "Suspended", tone: "amber" },
+  4: { label: "Rejected", tone: "rose" },
 };
 
-function shorten(addr: string): string {
-  return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
-}
-
 export default function ProjectsPage() {
+  const { account, roles, isAuthenticated, signIn } = useAuth();
+  const { notify } = useToast();
+  const canReview = Boolean(
+    isAuthenticated && (roles?.isRegistryAdmin || roles?.isReviewer)
+  );
+
   const [projects, setProjects] = useState<OnChainProject[]>([]);
+  const [rounds, setRounds] = useState<OnChainRound[]>([]);
+  const [selectedRoundId, setSelectedRoundId] = useState<string>("");
+  const [statsByProject, setStatsByProject] = useState<
+    Record<string, ProjectRoundStats>
+  >({});
   const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
   const [payoutAddress, setPayoutAddress] = useState("");
   const [metadataCid, setMetadataCid] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+
+  const loadStats = useCallback(
+    async (roundIdStr: string, projList: OnChainProject[]) => {
+      if (!roundIdStr || projList.length === 0) {
+        setStatsByProject({});
+        return;
+      }
+      const entries = await Promise.all(
+        projList.map(async (p) => {
+          const s = await fetchProjectRoundStats(BigInt(roundIdStr), p.id);
+          return [p.id.toString(), s] as const;
+        })
+      );
+      setStatsByProject(Object.fromEntries(entries));
+    },
+    []
+  );
 
   const loadProjects = useCallback(async () => {
     setLoading(true);
-    setError(null);
     try {
-      const list = await fetchOnChainProjects();
+      const [list, roundList] = await Promise.all([
+        fetchOnChainProjects(),
+        fetchOnChainRounds(),
+      ]);
       setProjects(list);
+      setRounds(roundList);
+      const activeRound =
+        selectedRoundId ||
+        (roundList.find((r) => r.state === 2) ?? roundList[0])?.id.toString() ||
+        "";
+      if (!selectedRoundId && activeRound) setSelectedRoundId(activeRound);
+      await loadStats(activeRound, list);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load on-chain projects");
+      notify(
+        "error",
+        "Failed to load projects",
+        err instanceof Error ? err.message : undefined
+      );
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [loadStats, notify, selectedRoundId]);
 
   useEffect(() => {
     loadProjects();
   }, [loadProjects]);
 
+  useEffect(() => {
+    if (selectedRoundId) {
+      loadStats(selectedRoundId, projects).catch(() => {});
+    }
+  }, [selectedRoundId, projects, loadStats]);
+
+  const filteredProjects = useMemo(() => {
+    return projects.filter((p) => {
+      if (statusFilter !== "all" && String(p.status) !== statusFilter) {
+        return false;
+      }
+      if (!search.trim()) return true;
+      const q = search.toLowerCase();
+      return (
+        p.id.toString().includes(q) ||
+        p.owner.toLowerCase().includes(q) ||
+        p.payoutAddress.toLowerCase().includes(q) ||
+        p.metadataCid.toLowerCase().includes(q)
+      );
+    });
+  }, [projects, search, statusFilter]);
+
   const handleRegister = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
-    setError(null);
     try {
-      await registerProjectOnChain(
+      const hash = await registerProjectOnChain(
         payoutAddress.trim() as `0x${string}`,
         metadataCid.trim()
       );
+      notify("success", "Project Registered", `Tx: ${hash.slice(0, 12)}...`);
       setPayoutAddress("");
       setMetadataCid("");
-      setShowForm(false);
+      setDrawerOpen(false);
       await loadProjects();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Transaction failed");
+      notify(
+        "error",
+        "Registration failed",
+        err instanceof Error ? err.message : undefined
+      );
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-gray-800 pb-6">
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-zinc-200">
         <div>
-          <h1 className="text-3xl font-bold text-white">Explore Projects</h1>
-          <p className="text-gray-400 text-sm mt-1">
-            Live projects registered in <code className="text-blue-400">ProjectRegistry.sol</code>.
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900">
+            Projects Directory
+          </h1>
+          <p className="text-sm text-zinc-600 mt-1">
+            Browse verified public goods projects and track round contributions.
           </p>
         </div>
-        <button
-          onClick={() => setShowForm((v) => !v)}
-          className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-medium text-sm transition-all shadow-lg shadow-blue-600/20"
-        >
-          {showForm ? "Cancel" : "+ Register New Project"}
-        </button>
+
+        {isAuthenticated ? (
+          <button
+            onClick={() => setDrawerOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#0F3D3E] hover:bg-[#134E4F] text-white text-sm font-semibold transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            Register Project
+          </button>
+        ) : account ? (
+          <button
+            onClick={signIn}
+            className="px-4 py-2.5 rounded-lg bg-[#0F3D3E] hover:bg-[#134E4F] text-white text-sm font-semibold transition-colors"
+          >
+            Sign In to Register
+          </button>
+        ) : null}
       </div>
 
-      {error && (
-        <div className="p-4 rounded-xl bg-red-950/60 border border-red-800 text-red-300 text-sm">
-          {error}
+      {/* Filters & Search */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[
+            { id: "all", label: `All (${projects.length})` },
+            {
+              id: "2",
+              label: `Approved (${projects.filter((p) => p.status === 2).length})`,
+            },
+            {
+              id: "1",
+              label: `Pending (${projects.filter((p) => p.status === 1).length})`,
+            },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setStatusFilter(tab.id)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                statusFilter === tab.id
+                  ? "bg-white border-zinc-300 text-zinc-900 shadow-sm"
+                  : "bg-transparent border-transparent text-zinc-600 hover:bg-white/60"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-2">
+          {rounds.length > 0 && (
+            <select
+              value={selectedRoundId}
+              onChange={(e) => setSelectedRoundId(e.target.value)}
+              className="px-3 py-2 rounded-lg bg-white border border-zinc-200 text-zinc-800 text-xs font-medium"
+            >
+              {rounds.map((r) => (
+                <option key={r.id.toString()} value={r.id.toString()}>
+                  Round #{r.id.toString()} Stats
+                </option>
+              ))}
+            </select>
+          )}
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-2.5" />
+            <input
+              type="text"
+              placeholder="Search ID, address, CID..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-8 pr-3 py-2 rounded-lg bg-white border border-zinc-200 text-zinc-900 text-xs w-52 focus:outline-none focus:border-[#0F3D3E]"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Grid */}
+      {loading ? (
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {[1, 2, 3].map((n) => (
+            <div
+              key={n}
+              className="h-64 rounded-xl bg-white border border-zinc-200 animate-pulse"
+            />
+          ))}
+        </div>
+      ) : filteredProjects.length === 0 ? (
+        <div className="p-12 rounded-xl bg-white border border-zinc-200 text-center space-y-2">
+          <p className="text-sm font-semibold text-zinc-800">
+            No matching projects found.
+          </p>
+          <p className="text-xs text-zinc-500">
+            Register a new project on-chain or adjust your search filters.
+          </p>
+        </div>
+      ) : (
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filteredProjects.map((project) => {
+            const meta = STATUS_META[project.status] ?? STATUS_META[0];
+            const stats = statsByProject[project.id.toString()];
+            return (
+              <div
+                key={project.id.toString()}
+                className="p-5 rounded-xl bg-white border border-zinc-200 shadow-sm flex flex-col justify-between space-y-5"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
+                    <span className="text-xs font-mono text-zinc-400">
+                      #{project.id.toString()}
+                    </span>
+                  </div>
+
+                  <div>
+                    <h3 className="text-base font-bold text-zinc-900">
+                      Project #{project.id.toString()}
+                    </h3>
+                    <p className="text-xs font-mono text-zinc-500 mt-1 break-all line-clamp-2">
+                      {project.metadataCid}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+                    <span>Payout:</span>
+                    <AddressPill address={project.payoutAddress} />
+                  </div>
+
+                  {stats && (
+                    <div className="p-3 rounded-lg bg-[#F8F7F4] border border-zinc-200/80 grid grid-cols-3 gap-2 text-xs">
+                      <div>
+                        <div className="text-zinc-400">Enrolled</div>
+                        <div
+                          className={`font-semibold mt-0.5 ${
+                            stats.enrolled ? "text-emerald-700" : "text-zinc-500"
+                          }`}
+                        >
+                          {stats.enrolled ? "Yes" : "No"}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-zinc-400">Raised</div>
+                        <div className="font-mono font-semibold text-zinc-900 tabular-nums mt-0.5">
+                          {formatWad(stats.donationTotal)}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-zinc-400">Donors</div>
+                        <div className="font-mono font-semibold text-zinc-900 tabular-nums mt-0.5">
+                          {stats.donorCount.toString()}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="pt-4 border-t border-zinc-100 flex items-center gap-2">
+                  {project.status === 1 && canReview && (
+                    <button
+                      onClick={async () => {
+                        try {
+                          await approveProjectOnChain(project.id);
+                          notify(
+                            "success",
+                            `Project #${project.id.toString()} Approved`
+                          );
+                          await loadProjects();
+                        } catch (err) {
+                          notify(
+                            "error",
+                            "Approve failed",
+                            err instanceof Error ? err.message : undefined
+                          );
+                        }
+                      }}
+                      className="px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-colors"
+                    >
+                      Approve
+                    </button>
+                  )}
+                  <Link
+                    href={`/donate?projectId=${project.id.toString()}`}
+                    className="flex-1 text-center py-2 rounded-lg bg-[#0F3D3E] hover:bg-[#134E4F] text-white text-xs font-semibold transition-colors"
+                  >
+                    Donate
+                  </Link>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
 
-      {showForm && (
-        <form
-          onSubmit={handleRegister}
-          className="p-6 rounded-2xl bg-gray-900/80 border border-gray-800 space-y-4 max-w-xl"
-        >
-          <h2 className="text-lg font-bold text-white">Register Project On-Chain</h2>
+      <SlideOverDrawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        title="Register Project On-Chain"
+        subtitle="Submits a profile to ProjectRegistry.sol"
+      >
+        <form onSubmit={handleRegister} className="space-y-5">
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-gray-300">Payout Address</label>
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-semibold text-zinc-700">
+                Payout Address
+              </label>
+              {account && (
+                <button
+                  type="button"
+                  onClick={() => setPayoutAddress(account)}
+                  className="text-xs font-medium text-[#0F3D3E] hover:underline"
+                >
+                  Use connected wallet
+                </button>
+              )}
+            </div>
             <input
               type="text"
               required
               placeholder="0x..."
               value={payoutAddress}
               onChange={(e) => setPayoutAddress(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg bg-gray-950 border border-gray-800 text-white font-mono text-sm focus:outline-none focus:border-blue-500"
+              className="w-full px-3 py-2.5 rounded-lg bg-[#F8F7F4] border border-zinc-200 text-zinc-900 font-mono text-xs focus:outline-none focus:border-[#0F3D3E]"
             />
           </div>
+
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-gray-300">Metadata IPFS CID</label>
+            <label className="text-xs font-semibold text-zinc-700">
+              Metadata IPFS CID (must be unique)
+            </label>
             <input
               type="text"
               required
               placeholder="bafybeih..."
               value={metadataCid}
               onChange={(e) => setMetadataCid(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg bg-gray-950 border border-gray-800 text-white font-mono text-sm focus:outline-none focus:border-blue-500"
+              className="w-full px-3 py-2.5 rounded-lg bg-[#F8F7F4] border border-zinc-200 text-zinc-900 font-mono text-xs focus:outline-none focus:border-[#0F3D3E]"
             />
           </div>
+
           <button
             type="submit"
             disabled={submitting}
-            className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-60 text-white text-sm font-semibold"
+            className="w-full py-2.5 rounded-lg bg-[#0F3D3E] hover:bg-[#134E4F] disabled:opacity-60 text-white text-sm font-semibold transition-colors"
           >
-            {submitting ? "Submitting..." : "Submit Transaction"}
+            {submitting ? "Confirming in MetaMask..." : "Register Project"}
           </button>
         </form>
-      )}
-
-      {loading ? (
-        <div className="text-sm text-gray-400">Loading projects from Hardhat node...</div>
-      ) : projects.length === 0 ? (
-        <div className="p-10 rounded-2xl bg-gray-900/40 border border-gray-800 text-center space-y-2">
-          <p className="text-gray-300 font-medium">No projects registered on-chain yet.</p>
-          <p className="text-xs text-gray-500">
-            Click &ldquo;+ Register New Project&rdquo; above to register the first project on Hardhat.
-          </p>
-        </div>
-      ) : (
-        <div className="grid md:grid-cols-3 gap-6">
-          {projects.map((project) => (
-            <div
-              key={project.id.toString()}
-              className="p-6 rounded-2xl bg-gray-900/60 border border-gray-800 hover:border-gray-700 transition-all flex flex-col justify-between"
-            >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-950/60 text-blue-400 border border-blue-900/60">
-                    {STATUS_LABELS[project.status] ?? "Unknown"}
-                  </span>
-                  <span className="text-xs text-gray-500 font-mono">
-                    Owner {shorten(project.owner)}
-                  </span>
-                </div>
-                <h3 className="text-lg font-bold text-white">
-                  Project #{project.id.toString()}
-                </h3>
-                <p className="text-xs text-gray-400 font-mono break-all">
-                  CID: {project.metadataCid}
-                </p>
-                <p className="text-xs text-gray-500 font-mono">
-                  Payout: {shorten(project.payoutAddress)}
-                </p>
-              </div>
-
-              <div className="pt-6 border-t border-gray-800/80 mt-6">
-                <Link
-                  href={`/donate?projectId=${project.id.toString()}`}
-                  className="block w-full text-center py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 font-semibold text-white text-sm transition-all"
-                >
-                  Donate & Match
-                </Link>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      </SlideOverDrawer>
     </div>
   );
 }

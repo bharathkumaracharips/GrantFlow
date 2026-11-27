@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ArrowRight, Users, Layers, ShieldCheck } from "lucide-react";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import {
   fetchOnChainProjects,
   fetchOnChainRounds,
@@ -15,6 +17,10 @@ export default function Home() {
   const [totalMatchingPool, setTotalMatchingPool] = useState<bigint>(BigInt(0));
   const [activeRound, setActiveRound] = useState<OnChainRound | null>(null);
 
+  // Interactive QF explainer state
+  const [simDonors, setSimDonors] = useState<number>(10);
+  const [simTotalUsdc, setSimTotalUsdc] = useState<number>(100);
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -26,7 +32,10 @@ export default function Home() {
         if (cancelled) return;
         setProjectCount(projects.length);
         setRoundCount(rounds.length);
-        const poolSum = rounds.reduce((acc, r) => acc + r.matchingPoolBalance, BigInt(0));
+        const poolSum = rounds.reduce(
+          (acc, r) => acc + r.matchingPoolBalance,
+          BigInt(0)
+        );
         setTotalMatchingPool(poolSum);
         const active = rounds.find((r) => r.state === 2) ?? rounds[0] ?? null;
         setActiveRound(active);
@@ -39,39 +48,61 @@ export default function Home() {
     };
   }, []);
 
+  const perDonor = simTotalUsdc / simDonors;
+  const qfRawScore = Math.pow(simDonors * Math.sqrt(perDonor), 2);
+  const qfDemand = Math.max(0, qfRawScore - simTotalUsdc);
+
   return (
-    <div className="space-y-16 py-6">
-      {/* Hero Section */}
-      <section className="text-center space-y-6 max-w-3xl mx-auto pt-8">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-blue-950/60 text-blue-400 border border-blue-800/60">
-          <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
-          {activeRound
-            ? `Round ${activeRound.id.toString()} • ${formatWad(activeRound.matchingPoolBalance)} USDC Matching Pool`
-            : "Hardhat Local Protocol • Ready for Round Creation"}
-        </div>
-        <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight text-white leading-tight">
-          Democratic Funding for <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-indigo-400">Public Goods</span>
-        </h1>
-        <p className="text-lg text-gray-400 leading-relaxed">
-          Quadratic Funding amplifies grassroots support. The number of unique contributors matters more than the dollar amount of any single contribution.
-        </p>
-        <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
-          <Link href="/donate" className="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 font-semibold text-white shadow-xl shadow-blue-600/25 transition-all">
-            Explore Active Round
-          </Link>
-          <Link href="/projects" className="px-6 py-3 rounded-xl bg-gray-900 hover:bg-gray-800 font-semibold text-gray-200 border border-gray-800 transition-all">
-            Register a Project
-          </Link>
+    <div className="space-y-12">
+      {/* Hero */}
+      <section className="bg-white border border-zinc-200 rounded-2xl p-8 sm:p-12 shadow-sm">
+        <div className="max-w-3xl space-y-5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <StatusBadge tone={activeRound ? "emerald" : "neutral"}>
+              {activeRound
+                ? `Round #${activeRound.id.toString()} Live`
+                : "Local Protocol Ready"}
+            </StatusBadge>
+            {activeRound && (
+              <span className="text-xs font-mono text-zinc-500">
+                {formatWad(activeRound.matchingPoolBalance)} USDC Matching Pool
+              </span>
+            )}
+          </div>
+
+          <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-zinc-900 leading-[1.12]">
+            Civic funding amplified by community breadth, not whale capital.
+          </h1>
+
+          <p className="text-base sm:text-lg text-zinc-600 leading-relaxed max-w-2xl">
+            GrantFlow is a round-based Quadratic Funding protocol. Every verified donor&apos;s contribution adds a square-root term to the matching formula, rewarding grassroots consensus and settling payouts via optimistic Merkle proofs.
+          </p>
+
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <Link
+              href="/donate"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F3D3E] hover:bg-[#134E4F] text-white text-sm font-semibold transition-colors"
+            >
+              Contribute to a Project
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link
+              href="/projects"
+              className="px-5 py-2.5 rounded-lg bg-white hover:bg-[#F3F2EE] text-zinc-800 border border-zinc-200 text-sm font-semibold transition-colors"
+            >
+              Explore & Register Projects
+            </Link>
+          </div>
         </div>
       </section>
 
-      {/* Protocol Metrics Grid (On-Chain) */}
-      <section className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      {/* Protocol KPIs */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           {
             label: "Total Matching Pool",
             value: `${formatWad(totalMatchingPool)} USDC`,
-            sub: "On-chain MatchingVault",
+            sub: "Custodied in MatchingVault",
           },
           {
             label: "Funding Rounds",
@@ -86,49 +117,146 @@ export default function Home() {
           {
             label: "Active Round",
             value: activeRound ? `#${activeRound.id.toString()}` : "None",
-            sub: activeRound ? activeRound.title : "Create a round on-chain",
+            sub: activeRound ? activeRound.title : "Create a round in Rounds",
           },
         ].map((metric, idx) => (
-          <div key={idx} className="p-6 rounded-2xl bg-gray-900/60 border border-gray-800/80 backdrop-blur-sm">
-            <div className="text-sm font-medium text-gray-400">{metric.label}</div>
-            <div className="text-2xl sm:text-3xl font-bold text-white mt-2">{metric.value}</div>
-            <div className="text-xs text-blue-400 mt-1 truncate">{metric.sub}</div>
+          <div
+            key={idx}
+            className="p-5 rounded-xl bg-white border border-zinc-200 shadow-sm"
+          >
+            <div className="text-xs font-medium text-zinc-500">
+              {metric.label}
+            </div>
+            <div className="text-2xl font-bold font-mono tabular-nums text-zinc-900 mt-1.5">
+              {metric.value}
+            </div>
+            <div className="text-xs text-zinc-500 mt-1 truncate">
+              {metric.sub}
+            </div>
           </div>
         ))}
       </section>
 
-      {/* How Quadratic Funding Works */}
-      <section className="rounded-3xl border border-gray-800 bg-gray-900/40 p-8 sm:p-12 space-y-8">
-        <div className="max-w-2xl">
-          <h2 className="text-2xl sm:text-3xl font-bold text-white">How Quadratic Funding Multiplies Impact</h2>
-          <p className="text-gray-400 mt-2">
-            Instead of 1 dollar = 1 vote, QF calculates matching from the square of the sum of square roots of each individual donation.
-          </p>
+      {/* Interactive QF Explainer */}
+      <section className="grid lg:grid-cols-5 gap-6 bg-white border border-zinc-200 rounded-2xl p-6 sm:p-8 shadow-sm">
+        <div className="lg:col-span-3 space-y-5">
+          <div>
+            <div className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+              Interactive Formula
+            </div>
+            <h2 className="text-xl font-bold text-zinc-900 mt-1">
+              See how Quadratic Funding rewards unique donors
+            </h2>
+            <p className="text-sm text-zinc-600 mt-1">
+              Adjust the number of donors splitting the same total contribution to see how matching demand scales.
+            </p>
+          </div>
+
+          <div className="space-y-4 pt-2">
+            <div>
+              <div className="flex justify-between text-xs font-medium text-zinc-700 mb-1.5">
+                <span>Unique Verified Donors</span>
+                <span className="font-mono tabular-nums font-semibold">
+                  {simDonors} donors
+                </span>
+              </div>
+              <input
+                type="range"
+                min={1}
+                max={50}
+                value={simDonors}
+                onChange={(e) => setSimDonors(Number(e.target.value))}
+                className="w-full accent-[#0F3D3E]"
+              />
+            </div>
+
+            <div>
+              <div className="flex justify-between text-xs font-medium text-zinc-700 mb-1.5">
+                <span>Total Direct Contributions</span>
+                <span className="font-mono tabular-nums font-semibold">
+                  {simTotalUsdc} USDC ({perDonor.toFixed(2)} USDC / donor)
+                </span>
+              </div>
+              <input
+                type="range"
+                min={10}
+                max={1000}
+                step={10}
+                value={simTotalUsdc}
+                onChange={(e) => setSimTotalUsdc(Number(e.target.value))}
+                className="w-full accent-[#0F3D3E]"
+              />
+            </div>
+          </div>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-6">
-          <div className="p-6 rounded-xl bg-gray-950/60 border border-gray-800/60 space-y-3">
-            <div className="w-10 h-10 rounded-lg bg-blue-900/50 text-blue-400 font-bold flex items-center justify-center">1</div>
-            <h3 className="font-semibold text-white">Verified Unique Donors</h3>
-            <p className="text-sm text-gray-400">
-              Contributors verify through Gitcoin Passport or EAS attestations, generating cryptographic nullifiers that eliminate Sybil farming.
-            </p>
+        <div className="lg:col-span-2 bg-[#F8F7F4] border border-zinc-200 rounded-xl p-5 flex flex-col justify-between space-y-4">
+          <div className="space-y-3">
+            <div className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+              Calculated Impact
+            </div>
+            <div className="flex justify-between items-baseline text-sm">
+              <span className="text-zinc-600">Direct Raised</span>
+              <span className="font-mono font-semibold text-zinc-900 tabular-nums">
+                {simTotalUsdc.toFixed(2)} USDC
+              </span>
+            </div>
+            <div className="flex justify-between items-baseline text-sm">
+              <span className="text-zinc-600">QF Raw Score</span>
+              <span className="font-mono font-semibold text-zinc-900 tabular-nums">
+                {qfRawScore.toFixed(0)}
+              </span>
+            </div>
+            <div className="pt-3 border-t border-zinc-200 flex justify-between items-baseline">
+              <span className="text-sm font-semibold text-zinc-900">
+                Matching Demand
+              </span>
+              <span className="font-mono text-xl font-bold text-emerald-700 tabular-nums">
+                +{qfDemand.toFixed(0)} USDC
+              </span>
+            </div>
           </div>
-          <div className="p-6 rounded-xl bg-gray-950/60 border border-gray-800/60 space-y-3">
-            <div className="w-10 h-10 rounded-lg bg-indigo-900/50 text-indigo-400 font-bold flex items-center justify-center">2</div>
-            <h3 className="font-semibold text-white">Quadratic Amplification</h3>
-            <p className="text-sm text-gray-400">
-              Smaller contributions from many unique donors unlock significantly higher matching than a single large contribution.
-            </p>
-          </div>
-          <div className="p-6 rounded-xl bg-gray-950/60 border border-gray-800/60 space-y-3">
-            <div className="w-10 h-10 rounded-lg bg-purple-900/50 text-purple-400 font-bold flex items-center justify-center">3</div>
-            <h3 className="font-semibold text-white">Optimistic Merkle Payouts</h3>
-            <p className="text-sm text-gray-400">
-              Allocations are computed deterministically off-chain by Rust engines and finalized on-chain through dispute-protected Merkle trees.
-            </p>
-          </div>
+          <p className="text-[11px] text-zinc-500">
+            1 donor giving {simTotalUsdc} USDC produces 0 matching demand; {simDonors} donors splitting {simTotalUsdc} USDC produce {qfDemand.toFixed(0)} USDC in matching demand.
+          </p>
         </div>
+      </section>
+
+      {/* Protocol Pillars */}
+      <section className="grid md:grid-cols-3 gap-5">
+        {[
+          {
+            icon: ShieldCheck,
+            title: "Sybil-Resistant Nullifiers",
+            body: "Each contributor attaches a cryptographic identity nullifier so splitting capital across wallets cannot game matching.",
+          },
+          {
+            icon: Users,
+            title: "Role-Gated Governance",
+            body: "On-chain separation between Project Owners, Reviewers, Round Operators, and Matching Pool Sponsors.",
+          },
+          {
+            icon: Layers,
+            title: "Optimistic Merkle Settlement",
+            body: "Deterministic Rust QF calculations are committed on-chain with a challenge window before DistributionManager releases funds.",
+          },
+        ].map((item, i) => {
+          const Icon = item.icon;
+          return (
+            <div
+              key={i}
+              className="p-6 rounded-xl bg-white border border-zinc-200 shadow-sm space-y-2.5"
+            >
+              <div className="w-9 h-9 rounded-lg bg-[#F3F2EE] border border-zinc-200 flex items-center justify-center text-[#0F3D3E]">
+                <Icon className="w-4 h-4" />
+              </div>
+              <h3 className="font-semibold text-zinc-900 text-sm">
+                {item.title}
+              </h3>
+              <p className="text-xs text-zinc-600 leading-relaxed">{item.body}</p>
+            </div>
+          );
+        })}
       </section>
     </div>
   );

@@ -1,11 +1,24 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { WalletButton } from "@/components/WalletButton";
+import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import { AuthProvider } from "@/components/AuthProvider";
+import { Navbar } from "@/components/Navbar";
+import { ToastProvider } from "@/components/ui/ToastProvider";
 import "./globals.css";
 
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-sans",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+});
+
 export const metadata: Metadata = {
-  title: "GrantFlow",
-  description: "Democratic capital allocation for public goods with Sybil-resistant quadratic matching",
+  title: "GrantFlow — Civic Quadratic Funding",
+  description:
+    "Round-based, Sybil-resistant Quadratic Funding protocol for public goods.",
 };
 
 export default function RootLayout({
@@ -14,37 +27,24 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="min-h-screen bg-[#090d16] text-[#f8fafc] font-sans antialiased selection:bg-blue-600 selection:text-white">
-        <header className="sticky top-0 z-50 border-b border-gray-800 bg-[#090d16]/90 backdrop-blur-md">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div className="flex items-center gap-8">
-              <Link href="/" className="flex items-center gap-2 font-bold text-xl tracking-tight text-white hover:text-blue-400 transition-colors">
-                <span className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white font-black text-lg shadow-lg shadow-blue-500/20">
-                  G
-                </span>
-                GrantFlow
-              </Link>
-              <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-gray-400">
-                <Link href="/projects" className="hover:text-white transition-colors">Projects</Link>
-                <Link href="/rounds" className="hover:text-white transition-colors">Funding Rounds</Link>
-                <Link href="/donate" className="hover:text-white transition-colors">Donate & Match</Link>
-                <Link href="/dashboard" className="hover:text-white transition-colors">Dashboard</Link>
-              </nav>
-            </div>
-            <div className="flex items-center gap-3">
-              <WalletButton />
-            </div>
-          </div>
-        </header>
-
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          {children}
-        </main>
-
-        <footer className="border-t border-gray-800 py-8 text-center text-xs text-gray-500">
-          <p>© 2026 GrantFlow Protocol. EVM Optimized • Sybil-Resistant • Merkle-Verified.</p>
-        </footer>
+    <html
+      lang="en"
+      className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}
+    >
+      <body className="min-h-screen bg-[#F8F7F4] text-[#18181B] font-sans antialiased flex flex-col">
+        <ToastProvider>
+          <AuthProvider>
+            <Navbar />
+            <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+              {children}
+            </main>
+            <footer className="border-t border-zinc-200 bg-white py-6 text-center text-xs text-zinc-500">
+              <p>
+                GrantFlow Protocol • Quadratic Funding • Optimistic Merkle Settlement
+              </p>
+            </footer>
+          </AuthProvider>
+        </ToastProvider>
       </body>
     </html>
   );

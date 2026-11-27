@@ -8,17 +8,26 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        serif: ["var(--font-serif)", "Georgia", "serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "monospace"],
+      },
       colors: {
-        background: "#090d16",
-        foreground: "#f8fafc",
-        primary: {
-          50: "#eff6ff",
-          500: "#3b82f6",
-          600: "#2563eb",
-          700: "#1d4ed8",
+        canvas: "#F8F7F4",
+        surface: "#FFFFFF",
+        inset: "#F3F2EE",
+        ink: {
+          DEFAULT: "#18181B",
+          secondary: "#52525B",
+          muted: "#71717A",
         },
-        card: "#111827",
-        border: "#1f2937",
+        civic: {
+          DEFAULT: "#0F3D3E",
+          hover: "#134E4F",
+          tint: "#ECFDF5",
+        },
+        hairline: "#E4E4E7",
       },
     },
   },
