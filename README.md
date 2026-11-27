@@ -107,7 +107,7 @@ cd contracts
 npm install
 npx hardhat node
 ```
-Keep this terminal running. Hardhat starts a local node at `http://127.0.0.1:8545` (Chain ID `31337`) and prints 20 pre-funded test accounts with their **Account (Wallet Address)** and **Private Key**:
+Keep this terminal running. Hardhat starts a local node at `http://127.0.0.1:8545` (Chain ID `31338`) and prints 20 pre-funded test accounts with their **Account (Wallet Address)** and **Private Key**:
 ```text
 Started HTTP and WebSocket JSON-RPC server at http://127.0.0.1:8545/
 
@@ -146,7 +146,7 @@ npx hardhat ignition deploy --network sepolia ignition/modules/GrantFlow.ts
 1. Open **MetaMask** and click the **Network selector** (top-left) → **Add a custom network**:
    - **Network Name**: `Hardhat Localhost`
    - **Default RPC URL**: `http://127.0.0.1:8545`
-   - **Chain ID**: `31337`
+   - **Chain ID**: `31338`
    - **Currency Symbol**: `ETH`
 2. Click **Save** and switch MetaMask to **Hardhat Localhost**.
 3. Click the **Account selector** → **Add account or hardware wallet** → **Import account**.

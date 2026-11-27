@@ -1,6 +1,6 @@
 export * from "./abis.generated";
 
-export const HARDHAT_CHAIN_ID = Number(process.env.NEXT_PUBLIC_CHAIN_ID || 31337);
+export const HARDHAT_CHAIN_ID = Number(process.env.NEXT_PUBLIC_CHAIN_ID || 31338);
 export const HARDHAT_RPC_URL =
   process.env.NEXT_PUBLIC_RPC_URL || "http://127.0.0.1:8545";
 

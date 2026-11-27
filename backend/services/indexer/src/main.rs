@@ -27,7 +27,7 @@ impl ProtocolConfig {
             chain_id: env::var("CHAIN_ID")
                 .ok()
                 .and_then(|v| v.parse().ok())
-                .unwrap_or(31337),
+                .unwrap_or(31338),
             hardhat_artifacts_dir: env::var("HARDHAT_ARTIFACTS_DIR")
                 .unwrap_or_else(|_| "../contracts/artifacts/contracts/core".to_string()),
             project_registry: env::var("PROJECT_REGISTRY_ADDRESS")

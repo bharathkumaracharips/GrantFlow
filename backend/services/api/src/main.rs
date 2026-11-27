@@ -171,7 +171,7 @@ async fn get_protocol_config() -> Json<ProtocolConfigResponse> {
         chain_id: std::env::var("CHAIN_ID")
             .ok()
             .and_then(|v| v.parse().ok())
-            .unwrap_or(31337),
+            .unwrap_or(31338),
         hardhat_artifacts_dir: env_or(
             "HARDHAT_ARTIFACTS_DIR",
             "../contracts/artifacts/contracts/core",

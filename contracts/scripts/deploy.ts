@@ -17,7 +17,7 @@ console.log(`Deploying GrantFlow protocol on chain ${chainId} with account: ${de
 
 const deployed = await ignition.deploy(GrantFlowModule);
 
-const rpcUrl = chainId === 31337 ? "http://127.0.0.1:8545" : (process.env.SEPOLIA_RPC_URL ?? "http://127.0.0.1:8545");
+const rpcUrl = chainId === 31338 || chainId === 31337 ? "http://127.0.0.1:8545" : (process.env.SEPOLIA_RPC_URL ?? "http://127.0.0.1:8545");
 
 const frontendEnv = [
   `NEXT_PUBLIC_RPC_URL=${rpcUrl}`,

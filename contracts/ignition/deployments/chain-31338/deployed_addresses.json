@@ -1,0 +1,16 @@
+{
+  "GrantFlowModule#DonationVault": "0x36b6d74cC69F1d87Dd7Ef8d62c50D8Ac82Dfc982",
+  "GrantFlowModule#GovernanceTimelock": "0x940B70D28B1E0Ac2E5CbC9fDde538B5F190A570d",
+  "GrantFlowModule#IdentityVerifier": "0xb4D1DA3b520760E26df6a28fC2d068E7891433A4",
+  "GrantFlowModule#MatchingVault": "0xE3B921338D11871e09107E4050F903Ed251e9942",
+  "GrantFlowModule#ProjectRegistry": "0x99110296AEC50bf7aE74e497f445787EF04d6296",
+  "GrantFlowModule#TestToken": "0x5Fb5274ec44E5F69B54d4118CEd39026fe04a8c8",
+  "GrantFlowModule#DisputeManager": "0xB4f4A2988AAd2f6858e54c9861537e2aA71f02bd",
+  "GrantFlowModule#FundingGovernor": "0x4A8e0Dc8FE0dCccC2792eC479Fa784589e39A240",
+  "GrantFlowModule#FundingRoundManager": "0x6F845e07aB4AD32Ff6B815d6925792C8A04D00EF",
+  "GrantFlowModule#ProjectReviewManager": "0x21585F62eDef4879adE004177780E1906b7afa49",
+  "GrantFlowModule#DonationManager": "0x0016AC73cc78D4F2eEC0610cc973a6B0E3605785",
+  "GrantFlowModule#MatchingPool": "0x5E5312C2D5af3877F6e404bc50768C9729b434Bf",
+  "GrantFlowModule#MatchingResultManager": "0x4ED933B83173f6e6B72C0ad37c1F64243c94Fa8E",
+  "GrantFlowModule#DistributionManager": "0xb93e928E53F8Aad5C560183CE18A335f513E3E84"
+}

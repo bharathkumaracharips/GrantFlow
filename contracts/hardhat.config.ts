@@ -1,6 +1,10 @@
 import hardhatToolboxViemPlugin from "@nomicfoundation/hardhat-toolbox-viem";
 import { configVariable, defineConfig } from "hardhat/config";
 
+const LOCAL_MNEMONIC =
+  process.env.HARDHAT_MNEMONIC ??
+  "awkward this analyst broken today dust ostrich grab slogan poet extend rather";
+
 export default defineConfig({
   plugins: [hardhatToolboxViemPlugin],
   solidity: {
@@ -28,9 +32,29 @@ export default defineConfig({
     },
   },
   networks: {
+    node: {
+      type: "edr-simulated",
+      chainType: "l1",
+      chainId: 31338,
+      accounts: {
+        mnemonic: LOCAL_MNEMONIC,
+      },
+    },
+    default: {
+      type: "edr-simulated",
+      chainType: "l1",
+      chainId: 31338,
+      accounts: {
+        mnemonic: LOCAL_MNEMONIC,
+      },
+    },
     hardhatMainnet: {
       type: "edr-simulated",
       chainType: "l1",
+      chainId: 31338,
+      accounts: {
+        mnemonic: LOCAL_MNEMONIC,
+      },
     },
     hardhatOp: {
       type: "edr-simulated",
@@ -40,6 +64,7 @@ export default defineConfig({
       type: "http",
       chainType: "l1",
       url: "http://127.0.0.1:8545",
+      chainId: 31338,
     },
     sepolia: {
       type: "http",
