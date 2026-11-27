@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SequenceDiagram } from "@/components/SequenceDiagram";
+import { TechnicalFlowchart } from "@/components/TechnicalFlowchart";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 
 const INVARIANTS = [
@@ -68,13 +69,36 @@ export default function ArchitecturePage() {
             </p>
           </div>
         </div>
+        <div className="flex flex-wrap gap-2 pt-2">
+          {[
+            { href: "#flowchart", label: "A-to-Z Flowchart" },
+            { href: "#sequence", label: "Sequence Diagram" },
+            { href: "#invariants", label: "Protocol Invariants" },
+            { href: "#stack", label: "System Layers" },
+          ].map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              className="px-3 py-1.5 rounded-lg bg-[#F3F2EE] hover:bg-zinc-200 border border-zinc-200 text-xs font-medium text-zinc-800 transition-colors"
+            >
+              {item.label}
+            </a>
+          ))}
+        </div>
       </section>
 
+      {/* A-to-Z Technical Flowchart Tour */}
+      <div id="flowchart" className="scroll-mt-20">
+        <TechnicalFlowchart />
+      </div>
+
       {/* Interactive Animated Sequence Diagram */}
-      <SequenceDiagram />
+      <div id="sequence" className="scroll-mt-20">
+        <SequenceDiagram />
+      </div>
 
       {/* Critical Protocol Invariants */}
-      <section className="space-y-4">
+      <section id="invariants" className="space-y-4 scroll-mt-20">
         <div>
           <h2 className="text-xl font-bold text-zinc-900">
             Critical Protocol Invariants
@@ -103,7 +127,7 @@ export default function ArchitecturePage() {
       </section>
 
       {/* Monorepo System Layers */}
-      <section className="grid md:grid-cols-3 gap-5">
+      <section id="stack" className="grid md:grid-cols-3 gap-5 scroll-mt-20">
         <div className="p-6 rounded-xl bg-white border border-zinc-200 shadow-sm space-y-2.5">
           <div className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
             Layer 1 — On-Chain (Solidity 0.8.24)
