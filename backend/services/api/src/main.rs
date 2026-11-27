@@ -1,5 +1,4 @@
 use axum::{
-    extract::{Path, Query},
     http::StatusCode,
     response::IntoResponse,
     routing::{get, post},
@@ -88,7 +87,7 @@ async fn calculate_matching(
     Json(payload): Json<CalculateMatchingRequest>,
 ) -> Result<impl IntoResponse, StatusCode> {
     let pool_wad = U256::from_dec_str(&payload.matching_pool_wad)
-        .map_err(|_| StatusCode.BAD_REQUEST)?;
+        .map_err(|_| StatusCode::BAD_REQUEST)?;
 
     let mut payouts = HashMap::new();
     for (pid, addr_str) in payload.payout_addresses {
@@ -104,7 +103,7 @@ async fn calculate_matching(
 
     let mut contributions = Vec::new();
     for c in payload.contributions {
-        let amount = U256::from_dec_str(&c.amount_wad).map_err(|_| StatusCode.BAD_REQUEST)?;
+        let amount = U256::from_dec_str(&c.amount_wad).map_err(|_| StatusCode::BAD_REQUEST)?;
         let mut donor = [0u8; 20];
         let mut nullifier = [0u8; 32];
 
@@ -147,6 +146,47 @@ async fn get_analytics() -> impl IntoResponse {
     })
 }
 
+#[derive(Serialize)]
+struct ProtocolConfigResponse {
+    rpc_url: String,
+    chain_id: u64,
+    hardhat_artifacts_dir: String,
+    project_registry: String,
+    funding_round_manager: String,
+    donation_manager: String,
+    donation_vault: String,
+    matching_pool: String,
+    matching_vault: String,
+    matching_result_manager: String,
+    distribution_manager: String,
+}
+
+async fn get_protocol_config() -> Json<ProtocolConfigResponse> {
+    let zero = "0x0000000000000000000000000000000000000000";
+    let env_or = |key: &str, default: &str| {
+        std::env::var(key).unwrap_or_else(|_| default.to_string())
+    };
+    Json(ProtocolConfigResponse {
+        rpc_url: env_or("RPC_URL", "http://127.0.0.1:8545"),
+        chain_id: std::env::var("CHAIN_ID")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(31337),
+        hardhat_artifacts_dir: env_or(
+            "HARDHAT_ARTIFACTS_DIR",
+            "../contracts/artifacts/contracts/core",
+        ),
+        project_registry: env_or("PROJECT_REGISTRY_ADDRESS", zero),
+        funding_round_manager: env_or("FUNDING_ROUND_MANAGER_ADDRESS", zero),
+        donation_manager: env_or("DONATION_MANAGER_ADDRESS", zero),
+        donation_vault: env_or("DONATION_VAULT_ADDRESS", zero),
+        matching_pool: env_or("MATCHING_POOL_ADDRESS", zero),
+        matching_vault: env_or("MATCHING_VAULT_ADDRESS", zero),
+        matching_result_manager: env_or("MATCHING_RESULT_MANAGER_ADDRESS", zero),
+        distribution_manager: env_or("DISTRIBUTION_MANAGER_ADDRESS", zero),
+    })
+}
+
 #[tokio::main]
 async fn main() {
     let subscriber = FmtSubscriber::builder()
@@ -161,6 +201,7 @@ async fn main() {
 
     let app = Router::new()
         .route("/health", get(health_check))
+        .route("/api/config", get(get_protocol_config))
         .route("/api/projects", get(list_projects))
         .route("/api/matching/calculate", post(calculate_matching))
         .route("/api/analytics", get(get_analytics))

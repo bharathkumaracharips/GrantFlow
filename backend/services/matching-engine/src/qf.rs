@@ -1,4 +1,4 @@
-use crate::math::{mul_wad, sqrt_wad, WAD};
+use crate::math::{mul_wad, sqrt_wad};
 use crate::merkle::{MerkleLeafData, MerkleTree};
 use primitive_types::U256;
 use serde::{Deserialize, Serialize};
@@ -159,6 +159,7 @@ impl QFEngine {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::math::WAD;
 
     #[test]
     fn test_single_contributor_zero_matching_demand() {

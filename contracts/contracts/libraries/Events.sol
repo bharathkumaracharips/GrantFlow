@@ -30,6 +30,6 @@ library Events {
     event PayoutClaimed(uint256 indexed roundId, uint256 indexed projectId, address indexed recipient, uint256 directAmount, uint256 matchingAmount);
 
     // Dispute Events
-    event DisputeRaised(uint256 indexed disputeId, uint256 indexed roundId, uint256 indexed projectId, address indexed challenger, uint256 bondAmount);
+    event DisputeRaised(uint256 indexed disputeId, uint256 indexed roundId, uint256 indexed projectId, address challenger, uint256 bondAmount);
     event DisputeResolved(uint256 indexed disputeId, bool indexed approved);
 }

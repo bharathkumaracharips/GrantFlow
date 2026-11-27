@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-import {MatchingCalculator} from "../src/core/MatchingCalculator.sol";
-import {FixedPointMath} from "../src/libraries/FixedPointMath.sol";
+import {MatchingCalculator} from "../core/MatchingCalculator.sol";
+import {FixedPointMath} from "../libraries/FixedPointMath.sol";
 
 contract MatchingCalculatorTest {
     MatchingCalculator internal calculator;

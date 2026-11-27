@@ -6,7 +6,7 @@ pragma solidity ^0.8.24;
 library MerkleProofLib {
     /// @notice Verifies a Merkle proof proving leaf membership in root
     function verify(
-        bytes32[] calldata proof,
+        bytes32[] memory proof,
         bytes32 root,
         bytes32 leaf
     ) internal pure returns (bool) {

@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-import {ProjectRegistry} from "../src/core/ProjectRegistry.sol";
-import {FundingRoundManager} from "../src/core/FundingRoundManager.sol";
-import {MatchingVault} from "../src/core/MatchingVault.sol";
-import {MatchingPool} from "../src/core/MatchingPool.sol";
-import {DonationVault} from "../src/core/DonationVault.sol";
-import {DonationManager} from "../src/core/DonationManager.sol";
-import {MatchingResultManager} from "../src/core/MatchingResultManager.sol";
-import {DistributionManager} from "../src/core/DistributionManager.sol";
-import {IdentityVerifier} from "../src/core/IdentityVerifier.sol";
-import {TestToken} from "../src/core/TestToken.sol";
-import {MerkleProofLib} from "../src/libraries/MerkleProofLib.sol";
+import {ProjectRegistry} from "../core/ProjectRegistry.sol";
+import {FundingRoundManager} from "../core/FundingRoundManager.sol";
+import {MatchingVault} from "../core/MatchingVault.sol";
+import {MatchingPool} from "../core/MatchingPool.sol";
+import {DonationVault} from "../core/DonationVault.sol";
+import {DonationManager} from "../core/DonationManager.sol";
+import {MatchingResultManager} from "../core/MatchingResultManager.sol";
+import {DistributionManager} from "../core/DistributionManager.sol";
+import {IdentityVerifier} from "../core/IdentityVerifier.sol";
+import {TestToken} from "../core/TestToken.sol";
+import {MerkleProofLib} from "../libraries/MerkleProofLib.sol";
 import {Errors} from "../libraries/Errors.sol";
 
 contract ProtocolInvariantsTest {

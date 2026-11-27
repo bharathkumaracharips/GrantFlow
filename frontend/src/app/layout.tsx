@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { WalletButton } from "@/components/WalletButton";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -32,9 +33,7 @@ export default function RootLayout({
               </nav>
             </div>
             <div className="flex items-center gap-3">
-              <button className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium transition-all shadow-lg shadow-blue-600/20">
-                Connect Wallet
-              </button>
+              <WalletButton />
             </div>
           </div>
         </header>

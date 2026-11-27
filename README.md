@@ -47,14 +47,15 @@ flowchart TD
 
 ```
 .
-├── contracts/                  # Solidity smart contracts & Foundry suite
-│   ├── src/
+├── contracts/                  # Solidity smart contracts & Hardhat 3 suite
+│   ├── contracts/
 │   │   ├── core/               # ProjectRegistry, FundingRoundManager, Vaults, MatchingResultManager, etc.
 │   │   ├── interfaces/         # Standard contract interfaces
-│   │   └── libraries/          # FixedPointMath, MerkleProofLib, ProtocolConstants, Errors
-│   ├── test/                   # Unit, property, and invariant test suite
-│   ├── script/                 # Testnet deployment scripts
-│   └── foundry.toml            # Solidity compiler & optimizer configuration
+│   │   ├── libraries/          # FixedPointMath, MerkleProofLib, ProtocolConstants, Errors
+│   │   └── test/               # Solidity unit & invariant tests (*.t.sol)
+│   ├── ignition/modules/       # Hardhat Ignition deployment modules (GrantFlow.ts)
+│   ├── scripts/                # Deployment scripts (deploy.ts)
+│   └── hardhat.config.ts       # Solidity compiler & network configuration
 ├── backend/                    # Rust backend workspace
 │   ├── services/
 │   │   ├── matching-engine/    # Deterministic QF calculation & Merkle tree generation
@@ -94,15 +95,63 @@ flowchart TD
 ### 1. Prerequisites
 - **Node.js**: v20+ or v24+
 - **Rust**: v1.80+ (`cargo`)
-- **Foundry**: `forge`, `cast`
 - **PostgreSQL**: 16+
+- **MetaMask** browser extension
 
-### 2. Smart Contracts (Foundry)
+### 2. Smart Contracts (Hardhat)
+
+#### Step A: Install Dependencies & Start a Local Hardhat Node
+Open a terminal, install dependencies, and start the local Hardhat JSON-RPC node:
 ```bash
 cd contracts
-forge test
-forge script script/DeployProtocol.s.sol --rpc-url $SEPOLIA_RPC_URL --broadcast
+npm install
+npx hardhat node
 ```
+Keep this terminal running. Hardhat starts a local node at `http://127.0.0.1:8545` (Chain ID `31337`) and prints 20 pre-funded test accounts with their **Account (Wallet Address)** and **Private Key**:
+```text
+Started HTTP and WebSocket JSON-RPC server at http://127.0.0.1:8545/
+
+Accounts
+========
+Account #0: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 (10000 ETH)
+Private Key: 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
+...
+```
+> **Warning:** These accounts and private keys are publicly known test keys. Never send real funds to them or use them on mainnet.
+
+#### Step B: Compile, Test, and Deploy to Hardhat
+In a new terminal:
+```bash
+cd contracts
+
+# Compile all Solidity contracts
+npx hardhat compile
+
+# Run Solidity tests
+npx hardhat test
+
+# Deploy the GrantFlow protocol to the running Hardhat node
+npx hardhat run scripts/deploy.ts --network localhost
+```
+`scripts/deploy.ts` deploys all protocol contracts via Ignition (`ignition/modules/GrantFlow.ts`) and prints the `NEXT_PUBLIC_*_ADDRESS` environment variables ready for `frontend/.env.local`.
+
+For Sepolia testnet deployment:
+```bash
+npx hardhat keystore set SEPOLIA_RPC_URL
+npx hardhat keystore set SEPOLIA_PRIVATE_KEY
+npx hardhat ignition deploy --network sepolia ignition/modules/GrantFlow.ts
+```
+
+#### Step C: Connect MetaMask to Hardhat & Import a Wallet
+1. Open **MetaMask** and click the **Network selector** (top-left) → **Add a custom network**:
+   - **Network Name**: `Hardhat Localhost`
+   - **Default RPC URL**: `http://127.0.0.1:8545`
+   - **Chain ID**: `31337`
+   - **Currency Symbol**: `ETH`
+2. Click **Save** and switch MetaMask to **Hardhat Localhost**.
+3. Click the **Account selector** → **Add account or hardware wallet** → **Import account**.
+4. Paste the **Private Key** of one of the accounts printed by `npx hardhat node` (for example, Account #0: `0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80`) and click **Import**.
+5. MetaMask will now show the imported **Wallet Address** (`0xf39Fd6...2266`) funded with `10000 ETH` on the local Hardhat network.
 
 ### 3. Rust Backend & Matching Engine
 ```bash
@@ -118,6 +167,19 @@ cargo run -p indexer
 ```
 
 ### 4. Next.js Frontend
+Create `frontend/.env.local` with the deployed contract addresses from Step B:
+```env
+NEXT_PUBLIC_PROJECT_REGISTRY_ADDRESS=0x...
+NEXT_PUBLIC_FUNDING_ROUND_MANAGER_ADDRESS=0x...
+NEXT_PUBLIC_DONATION_MANAGER_ADDRESS=0x...
+NEXT_PUBLIC_DONATION_VAULT_ADDRESS=0x...
+NEXT_PUBLIC_MATCHING_POOL_ADDRESS=0x...
+NEXT_PUBLIC_MATCHING_VAULT_ADDRESS=0x...
+NEXT_PUBLIC_MATCHING_RESULT_MANAGER_ADDRESS=0x...
+NEXT_PUBLIC_DISTRIBUTION_MANAGER_ADDRESS=0x...
+```
+
+Then install dependencies and start the dev server:
 ```bash
 cd frontend
 npm install
